@@ -1,0 +1,61 @@
+format = "pnk-tests/1"
+
+[[device_reports]]
+device = "Retroid Pocket Flip 2"
+gpu = "Adreno 650"
+driver = "Turnip (TurnipZ v0.5.0)"
+game_version = "1.8.0"
+status = "playable"
+minutes = 10
+tested_on = "2026-12-26"
+log = "https://github.com/tapionallanaire/peanuts-native-davdxpx/releases/download/evidence-kits-crysis-20261225/crysis-1-kit-option-logs.zip"
+by = "tapionallanaire"
+notes = "An app built from the core branch at e257442fd with this exact profile, its options on their recommended values; this .pnk itself did not run. Rescue and village, handheld mode, 30 fps in play but for three 5-second windows of 28.5 to 29.5."
+
+[[device_reports]]
+device = "AYN Odin 2"
+gpu = "Adreno 740"
+driver = "Turnip 27.0.0-R2"
+game_version = "1.8.0"
+status = "playable"
+minutes = 10
+tested_on = "2026-12-25"
+log = "https://github.com/tapionallanaire/peanuts-native-davdxpx/releases/download/evidence-kits-crysis-20261225/crysis-1-core-logs.zip"
+by = "tapionallanaire"
+notes = "The core branch at dce00ab1a plus davdxpx/peanuts-native#258, with an earlier state of this profile built in, without its file reader and sound rows; this .pnk itself did not run. Rescue and village, handheld mode, 29.8 to 30.0 fps in play but for one 5-second window of 29.5."
+
+[[device_reports]]
+device = "AYN Odin 2"
+gpu = "Adreno 740"
+driver = "Turnip 27.0.0-R2"
+game_version = "1.8.0"
+status = "playable"
+minutes = 14
+tested_on = "2026-12-25"
+log = "https://github.com/tapionallanaire/peanuts-native-davdxpx/releases/download/evidence-kits-crysis-20261225/crysis-1-logs-20261226.zip"
+by = "tapionallanaire"
+notes = "A test build of my own with the app changes the README lists; this .pnk itself did not run. Rescue and village, handheld mode, 29.8 to 30.0 fps but for one 5-second window of 29.4 a run in village."
+
+[[device_reports]]
+device = "AYN Odin 2"
+gpu = "Adreno 740"
+driver = "Turnip 27.0.0-R2"
+game_version = "1.8.0"
+status = "playable"
+minutes = 10
+tested_on = "2026-12-25"
+log = "https://github.com/tapionallanaire/peanuts-native-davdxpx/releases/download/evidence-kits-crysis-20261225/crysis-1-logs.zip"
+by = "tapionallanaire"
+notes = "A test build of my own with the app changes the README lists; this .pnk itself did not run. First beach and the gorge, handheld mode, 30.0 fps: 29 minutes in the level, about 10 of them moving. Ten later levels about a minute each."
+
+[[device_reports]]
+device = "AYN Thor"
+gpu = "Adreno 740"
+driver = "Turnip 27.0.0-R2"
+game_version = "1.8.0"
+status = "playable"
+minutes = 30
+tested_on = "2026-12-24"
+log = "https://github.com/tapionallanaire/peanuts-native-davdxpx/releases/download/evidence-kits-crysis-20261225/crysis-1-logs.zip"
+by = "tapionallanaire"
+notes = "A test build of my own with the app changes the README lists; this .pnk itself did not run. First beach and the gorge, handheld mode, 30 fps."

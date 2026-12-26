@@ -1,0 +1,81 @@
+format	1
+
+# The 1.8.0 campaign server uses a UDP wildcard bind that the offline host rejects.
+# Use CryNetwork's in-process transport and preserve the port placeholder.
+cut	45ce2b6625a3577162a1015d9f358ab6	0x2cc9888	00302e302e302e303a256400	003c6c6f63616c3e3a256400	CryNetwork campaign server uses the in-process transport
+
+binding	what=CryNetwork campaign server uses the in-process transport	now=build	goal=host	purpose=runtime	why=the offline socket service rejects the UDP socket used to start the campaign server	blocked=the bind string has only been checked in 1.8.0
+
+# A menu choice runs inside the Flash player's lock on the main thread. When it loads a level, the load waits for the
+# render thread, and the render thread waits for the same lock to draw the menu: the game stops for good. The draw
+# now tries the lock for about 0.1 s and then skips that one draw, as it does when it has nothing to show.
+step_site	45ce2b6625a3577162a1015d9f358ab6	0x26a50a0	60b70d94
+step_label	45ce2b6625a3577162a1015d9f358ab6	flash_draw
+step_word	45ce2b6625a3577162a1015d9f358ab6	d10043ff	sub sp, sp, #0x10
+step_word	45ce2b6625a3577162a1015d9f358ab6	52803208	mov w8, #400, the tries left
+step_word	45ce2b6625a3577162a1015d9f358ab6	b90003e8	str w8, [sp]
+step_label	45ce2b6625a3577162a1015d9f358ab6	flash_try
+step_word	45ce2b6625a3577162a1015d9f358ab6	aa1503e0	mov x0, x21, the Flash player's lock
+step_bl	45ce2b6625a3577162a1015d9f358ab6	0x2a12f80	nn::os::TryLockMutex
+step_word	45ce2b6625a3577162a1015d9f358ab6	37000100	tbnz w0, #0, +0x20: locked, draw
+step_word	45ce2b6625a3577162a1015d9f358ab6	b94003e8	ldr w8, [sp]
+step_word	45ce2b6625a3577162a1015d9f358ab6	71000508	subs w8, w8, #1
+step_word	45ce2b6625a3577162a1015d9f358ab6	b90003e8	str w8, [sp]
+step_word	45ce2b6625a3577162a1015d9f358ab6	540000c0	b.eq +0x18: still held, skip this draw
+step_word	45ce2b6625a3577162a1015d9f358ab6	52a00080	mov w0, #0x40000, 0.26 ms
+step_bl	45ce2b6625a3577162a1015d9f358ab6	0x2a13060	nn::os::SleepThread
+step_b	45ce2b6625a3577162a1015d9f358ab6	flash_try	try again
+step_word	45ce2b6625a3577162a1015d9f358ab6	910043ff	add sp, sp, #0x10
+step_b	45ce2b6625a3577162a1015d9f358ab6	0x26a50a4	back to the draw, with the lock held
+step_word	45ce2b6625a3577162a1015d9f358ab6	910043ff	add sp, sp, #0x10
+step_b	45ce2b6625a3577162a1015d9f358ab6	0x26a51bc	past the unlock: the release that ends every draw
+step_put	45ce2b6625a3577162a1015d9f358ab6	0x26a50a0	b:flash_draw	the Flash draw gives up on a lock the main thread keeps
+
+binding	what=Flash draw gives up on a lock the main thread keeps	now=build	goal=game	purpose=runtime	why=the main thread loads a level from inside a Flash call and waits for the render thread, which waits for the Flash player's lock
+
+# A sound loaded in the background has three flags: 1 background, 2 loading, 4 loaded. The game stores 1, asks FMOD to
+# load, and only then sets 2, with no lock. When FMOD's loading thread is done first, 2 comes after 4 and stays: the
+# game waits for ever for a sound that is loaded, never starts it, and a dialogue never gets past that line. Seen live:
+# flags 7 with FMOD's own state "ready". This stopped the suit dialogue of the first level in 2 of 8 loads on an Odin 2: the suit stayed in "MALFUNCTION" and the next objective never came.
+# Both bits are now stored before FMOD is asked, and the late write is gone.
+cut	45ce2b6625a3577162a1015d9f358ab6	0x24ebbdc	ea030032	6a008052	a background sound counts as loading before FMOD is asked (mov w10, #1 to #3)
+cut	45ce2b6625a3577162a1015d9f358ab6	0x24ebf84	681a00b9	1f2003d5	the late write that put "loading" back on a loaded sound is gone (str w8, [x19, #0x18] to nop)
+
+binding	what=background sound flags: "loading" is set before FMOD can finish	now=build	goal=engine	purpose=race	checked=the same code in the mains of Crysis Remastered 1.8.0, Crysis 2 Remastered 1.3.0 and Crysis 3 Remastered 1.3.0	why=CryEngine's FMOD sound buffer, the same function in all three games at its own address
+
+# The game draws a box for each object to count the samples that pass, and hides the objects that count none. The main
+# thread waits for the counts until 18 ms after the boxes were sent. Late by one millisecond, it hides nothing and
+# draws every object, so the next counts are later still, and the game stays there. On an Odin 2 in a gorge with the
+# binoculars up, 153 of 160 waits gave up, most of them 2 to 4 ms early: 12,300 draws and 26 fps with a rock over the
+# picture. At 28 ms, 78 of 220 waits still gave up on the first beach: with every object drawn the counts take 31 to
+# 33 ms. The wait now lasts until the counts are there, 100 ms at most: one frame may be long, the next hides again.
+cut	45ce2b6625a3577162a1015d9f358ab6	0x82d5c8	0181899a	a1bea0d2	the wait for the occlusion counts lasts up to 100 ms (csel x1, x8, x9, hi to mov x1, #0x5f50000)
+
+binding	what=the wait for the occlusion counts lasts up to 100 ms, not 18	now=build	goal=game	purpose=frame rate	checked=main+0x82d5c8 of 1.8.0; the code is not in Crysis 2 or 3 Remastered 1.3.0	why=one late count makes the game draw every object, which makes the next count late
+
+# The thread that reads files stops when more than 10 MB of read data waits to be unpacked, and puts the request back in
+# its queue. Unpacking makes room again but wakes nobody: the thread only goes on when a new request comes. When the
+# main thread waits for a file that is in that queue, no new request comes, and the game stops for good. Fast storage
+# fills the 10 MB sooner. Seen on an Odin 2: "Recovery" stayed on its loading screen for good, with 13 requests in the queue, the terrain texture the game was waiting for among them, and 0 bytes in use.
+# Crysis 3's engine wakes the thread when room is made. Here the thread looks again every 5 ms while its queue holds
+# requests; with an empty queue it waits as before. The 10 MB limit stays.
+step_site	45ce2b6625a3577162a1015d9f358ab6	0x2620a1c	71cb0f94
+step_label	45ce2b6625a3577162a1015d9f358ab6	reader_parked
+step_word	45ce2b6625a3577162a1015d9f358ab6	a959a668	ldp x8, x9, [x19, #0x198], the queue
+step_word	45ce2b6625a3577162a1015d9f358ab6	eb09011f	cmp x8, x9
+step_word	45ce2b6625a3577162a1015d9f358ab6	54000080	b.eq +0x10: empty, wait for a request
+step_word	45ce2b6625a3577162a1015d9f358ab6	52a00980	mov w0, #0x4c0000, 5 ms
+step_bl	45ce2b6625a3577162a1015d9f358ab6	0x2a13060	nn::os::SleepThread
+step_b	45ce2b6625a3577162a1015d9f358ab6	0x2620a20	look at the queue again
+step_bl	45ce2b6625a3577162a1015d9f358ab6	0x2a137e0	nn::os::WaitLightEvent
+step_b	45ce2b6625a3577162a1015d9f358ab6	0x2620a20	a request came
+step_put	45ce2b6625a3577162a1015d9f358ab6	0x2620a1c	b:reader_parked	the file reader looks again while its queue holds requests
+
+binding	what=file reader looks again while its queue holds requests	now=build	goal=engine	purpose=race	checked=main+0x2620a1c of Crysis Remastered 1.8.0 and main+0x2bd3720 of Crysis 2 Remastered 1.3.0; Crysis 3 Remastered 1.3.0 wakes its reader itself	why=the reader stops when 10 MB of read data waits to be unpacked, and nothing wakes it when that is done
+
+# FMOD Studio's flush waits until its update thread has gone round twice. The mixer starts a round every few of its ticks, and
+# the flush asks for one itself only when the mixer asked for none in the last 51 ms, so the main thread sleeps for up to two of the mixer's
+# steps with every other thread idle: single frames of 58 to 155 ms in Crysis 3 on an Odin 2. It now asks after 1 ms.
+cut	45ce2b6625a3577162a1015d9f358ab6	0x24534d0	3fcd0071	3f050071	an FMOD flush asks for the next update after 1 ms, not 51 (cmp w9, #0x33 to cmp w9, #1)
+
+binding	what=an FMOD flush wakes the update thread at once	now=build	goal=engine	purpose=frame rate	checked=the same code in the mains of Crysis Remastered 1.8.0 (main+0x24534d0), Crysis 2 Remastered 1.3.0 (main+0x2a0f9d0) and Crysis 3 Remastered 1.3.0 (main+0x1fe2ad0); Crysis 2 gained nothing measurable from it	why=FMOD Studio's own wait, which leaves the main thread asleep for up to two mixer steps
